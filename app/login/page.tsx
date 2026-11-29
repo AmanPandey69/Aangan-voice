@@ -23,6 +23,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <ul className="login-tags" aria-label="What the assistant does">
             <li>Answers 24×7</li><li>Books on the call</li><li>Brief in your inbox</li>
           </ul>
+          <a className="btn demo-btn" href="/demo">View the live demo, no password →</a>
+          <p className="demo-or">Studio team? Sign in below.</p>
           {configured ? <LoginForm next={next ?? "/today"} /> : <p>DASHBOARD_PASSWORD is not set. Set it in the environment to enable sign-in.</p>}
           <div className="login-foot">Video: <a href="https://mixkit.co/" target="_blank" rel="noreferrer">Mixkit</a></div>
         </div>

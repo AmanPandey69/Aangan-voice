@@ -1,11 +1,13 @@
 "use server";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { isValidSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { isFullSession, isValidSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { services } from "@/lib/container";
 
 export async function resolveReview(leadId: string) {
-  if (!isValidSession((await cookies()).get(SESSION_COOKIE)?.value)) throw new Error("unauthorised");
+  const c = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!isValidSession(c)) throw new Error("unauthorised");
+  if (!isFullSession(c)) return; // demo view is read-only
   await services().repo.updateLead(leadId, { review_resolved_at: new Date().toISOString() });
   revalidatePath(`/calls/${leadId}`);
   revalidatePath("/review");
@@ -13,7 +15,9 @@ export async function resolveReview(leadId: string) {
 
 /** Acknowledge every sent handoff for this lead from the dashboard (same effect as the email button). */
 export async function acknowledgeLead(leadId: string) {
-  if (!isValidSession((await cookies()).get(SESSION_COOKIE)?.value)) throw new Error("unauthorised");
+  const c = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!isValidSession(c)) throw new Error("unauthorised");
+  if (!isFullSession(c)) return; // demo view is read-only
   const { repo } = services();
   const at = new Date().toISOString();
   for (const n of await repo.listNotifications({ leadId })) {
