@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { services } from "@/lib/container";
-import { visibleLeads } from "@/lib/auth/guest";
+import { isGuest, visibleLeads } from "@/lib/auth/guest";
 import type { LeadRow, ReviewReason } from "@/lib/db/types";
 import { fmtDate, Hero, VerdictBadge } from "@/app/ui";
 import { MEDIA } from "@/config/media";
@@ -24,7 +24,9 @@ const GROUPS: { reason: ReviewReason; title: string; hint: string }[] = [
 
 export default async function ReviewPage() {
   const s = services();
-  const [allLeads, dead] = await Promise.all([s.repo.listLeads({ needsReview: true }), s.repo.listDeadLetters(20)]);
+  const [allLeads, allDead] = await Promise.all([s.repo.listLeads({ needsReview: true }), s.repo.listDeadLetters(20)]);
+  // Internal job failures are for the studio team, not the public demo.
+  const dead = (await isGuest()) ? [] : allDead;
   const leads = await visibleLeads(allLeads);
   const by = (r: ReviewReason) => leads.filter((l) => l.review_reasons.includes(r));
 
@@ -35,7 +37,7 @@ export default async function ReviewPage() {
         eyebrow="Needs a person"
         title="Review queue"
         subtitle="Escalations, manual bookings, unacknowledged handoffs and anything the rules weren't sure about."
-        stats={[{ label: "open", value: leads.length }, { label: "failed jobs", value: dead.length }]}
+        stats={[{ label: "open", value: leads.length }, ...(dead.length ? [{ label: "failed jobs", value: dead.length }] : [])]}
       />
       {GROUPS.map(({ reason, title, hint }, gi) => {
         const rows = by(reason);
