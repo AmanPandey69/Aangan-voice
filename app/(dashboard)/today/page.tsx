@@ -40,7 +40,8 @@ const PRIORITY: ReviewReason[] = ["escalation", "needs_manual_booking", "unackno
 export default async function TodayPage() {
   const s = services();
   const now = new Date();
-  const since = new Date(now.getTime() - 31 * 864e5).toISOString();
+  const DAYS = 90;
+  const since = new Date(now.getTime() - (DAYS + 1) * 864e5).toISOString();
   const [bookings, leads, calls, notifications] = await Promise.all([
     s.repo.listBookings(new Date(now.getTime() - 2 * 3600e3).toISOString(), new Date(now.getTime() + 14 * 864e5).toISOString()),
     s.repo.listLeads({ limit: 500 }),
@@ -48,8 +49,8 @@ export default async function TodayPage() {
     s.repo.listNotifications({ since }),
   ]);
   const byId = new Map(leads.map((l) => [l.id, l]));
-  const g = glance(calls, leads, now);
-  const p = pulse(calls, leads, notifications, now);
+  const g = glance(calls, leads, now, DAYS);
+  const p = pulse(calls, leads, notifications, now, DAYS);
   const next = bookings.find((b) => Date.parse(b.start_at) > now.getTime() - 3600e3);
   const nextLead = next?.lead_id ? byId.get(next.lead_id) : undefined;
   // Call log: real conversations first (a lead with a verdict), not hang-ups or tests.
@@ -123,7 +124,7 @@ export default async function TodayPage() {
         </section>
       </div>
 
-      <div className="section-title reveal"><h2>Last 30 days</h2><Link href="/costs">Costs <span className="arrow">→</span></Link></div>
+      <div className="section-title reveal"><h2>Last 90 days</h2><Link href="/costs">Costs <span className="arrow">→</span></Link></div>
       <AtAGlance g={g} />
     </>
   );
@@ -175,8 +176,8 @@ function StudioPulse({ p }: { p: Pulse }) {
     ["Called back", String(p.repeatCallers), p.repeatCallers === 1 ? "person called again" : "people called again"],
   ];
   return (
-    <section className="pulse reveal" aria-label="Studio pulse, last 30 days">
-      <div className="pulse-label">Studio pulse<small>last 30 days</small></div>
+    <section className="pulse reveal" aria-label="Studio pulse, last 90 days">
+      <div className="pulse-label">Studio pulse<small>last 90 days</small></div>
       {items.map(([k, v, sub]) => <div className="pulse-item" key={k}><small>{k}</small><b>{v}</b><span>{sub}</span></div>)}
     </section>
   );
@@ -213,7 +214,7 @@ function AtAGlance({ g }: { g: Glance }) {
       <div className="glance-card wide">
         <div className="tile-label">Calls per day</div>
         <div className="glance-big">{g.calls}<small> calls · {g.people} {g.people === 1 ? "person" : "people"}</small></div>
-        <div className="bars" role="img" aria-label={`Calls per day over the last 30 days, ${g.calls} in total`}>
+        <div className="bars" role="img" aria-label={`Calls per day over the last 90 days, ${g.calls} in total`}>
           {g.perDay.map((d) => <i key={d.day} style={{ ["--h" as string]: d.count / max }} title={`${fmt(d.day)}: ${d.count}`} />)}
         </div>
         <div className="bars-axis"><span>{fmt(g.perDay[0].day)}</span><span>Today</span></div>
