@@ -13,7 +13,7 @@ export const maxDuration = 15;
  * accepts requests from this app's own pages (including when embedded).
  */
 const perVisitor = new Map<string, number[]>();
-const VISITOR_LIMIT = 4;          // calls
+const VISITOR_LIMIT = 12;         // calls (shared office/school Wi-Fi counts as one visitor)
 const VISITOR_WINDOW_MS = 30 * 60_000;
 
 export async function POST(req: Request) {

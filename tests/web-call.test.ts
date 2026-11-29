@@ -24,7 +24,7 @@ describe("POST /api/call/start", () => {
     expect(url).toBe("https://api.vaanivoice.ai/api/trigger-call/");
     expect((init.headers as Record<string, string>)["X-API-Key"]).toBe("vaani_x");
     expect(JSON.parse(String(init.body))).toEqual({ agent_id: "agent-uuid", medium: "webrtc" });
-    for (let i = 0; i < 3; i++) await startCall(req({ "x-forwarded-for": "1.2.3.4" }));
+    for (let i = 0; i < 11; i++) await startCall(req({ "x-forwarded-for": "1.2.3.4" }));
     expect((await startCall(req({ "x-forwarded-for": "1.2.3.4" }))).status).toBe(429);
     expect((await startCall(req({ "x-forwarded-for": "5.6.7.8" }))).status).toBe(200);
   });
