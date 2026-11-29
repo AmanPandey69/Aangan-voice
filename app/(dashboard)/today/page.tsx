@@ -6,6 +6,7 @@ import { telHref } from "@/lib/handoff/brief";
 import type { BookingRow, CallRow, LeadRow, ReviewReason } from "@/lib/db/types";
 import { fitScore, glance, needsFollowUp, pulse, type Glance, type Pulse } from "@/lib/insights";
 import { ScoreRing } from "@/app/ui";
+import { isGuest, visibleLeads } from "@/lib/auth/guest";
 
 export const dynamic = "force-dynamic";
 
@@ -42,21 +43,27 @@ export default async function TodayPage() {
   const now = new Date();
   const DAYS = 90;
   const since = new Date(now.getTime() - (DAYS + 1) * 864e5).toISOString();
-  const [bookings, leads, calls, notifications] = await Promise.all([
+  const [bookings, pastBookings, rawLeads, calls, notifications] = await Promise.all([
     s.repo.listBookings(new Date(now.getTime() - 2 * 3600e3).toISOString(), new Date(now.getTime() + 14 * 864e5).toISOString()),
+    s.repo.listBookings(new Date(now.getTime() - 365 * 864e5).toISOString(), now.toISOString()),
     s.repo.listLeads({ limit: 500 }),
     s.repo.listCalls({ since, limit: 2000 }),
     s.repo.listNotifications({ since }),
   ]);
+  const guest = await isGuest();
+  const leads = await visibleLeads(rawLeads);
   const byId = new Map(leads.map((l) => [l.id, l]));
   const g = glance(calls, leads, now, DAYS);
   const p = pulse(calls, leads, notifications, now, DAYS);
-  const next = bookings.find((b) => Date.parse(b.start_at) > now.getTime() - 3600e3);
+  const upcoming = bookings.find((b) => Date.parse(b.start_at) > now.getTime() - 3600e3);
+  // Nothing coming up: show the most recent consultation instead of an empty card.
+  const last = [...pastBookings].sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at)).at(-1);
+  const next = upcoming ?? last;
   const nextLead = next?.lead_id ? byId.get(next.lead_id) : undefined;
   // Call log: real conversations first (a lead with a verdict), not hang-ups or tests.
   const sorted = [...calls].filter((c) => c.status !== "in_progress").sort((a, b) => Date.parse(b.started_at ?? b.created_at) - Date.parse(a.started_at ?? a.created_at));
   const real = sorted.filter((c) => c.lead_id && byId.get(c.lead_id)?.verdict && c.duration_sec >= 30);
-  const recentCalls = (real.length >= 4 ? real : [...real, ...sorted.filter((c) => !real.includes(c))]).slice(0, 4);
+  const recentCalls = (guest || real.length >= 4 ? real : [...real, ...sorted.filter((c) => !real.includes(c))]).slice(0, 4);
 
   // One "to do" list: open review items first, then good leads with no consultation.
   const todo = [
@@ -76,7 +83,7 @@ export default async function TodayPage() {
             <div className="next-card">
               <span className="next-thumb" style={{ backgroundImage: `url("${roomPhoto(nextLead?.id ?? next.id, 300)}")` }} aria-hidden="true" />
               <div className="next-body">
-                <small>Next consultation · {until(next.start_at)}</small>
+                <small>{upcoming ? `Next consultation · ${until(next.start_at)}` : "Last consultation"}</small>
                 <b>{nextLead?.name ?? "Consultation"}</b>
                 <span>{[whenPhrase(next.start_at), nextLead?.locality, nextLead ? propertyLabel(nextLead.facts) : null].filter(Boolean).join(" · ")}</span>
               </div>
@@ -98,7 +105,7 @@ export default async function TodayPage() {
         <section className="panel reveal">
           <div className="panel-head"><h2>Coming up</h2><Link href="/calendar">Calendar <span className="arrow">→</span></Link></div>
           <WeekStrip now={now} bookings={bookings} />
-          {bookings.length === 0 ? <p className="muted">Nothing booked yet.</p> : bookings.slice(0, 4).map((b) => {
+          {bookings.length === 0 ? <p className="muted">No upcoming consultations. Past ones are on the calendar.</p> : bookings.slice(0, 4).map((b) => {
             const l = b.lead_id ? byId.get(b.lead_id) : undefined;
             return (
               <Link key={b.id} href={l ? `/calls/${l.id}` : "/calendar"} className="row">

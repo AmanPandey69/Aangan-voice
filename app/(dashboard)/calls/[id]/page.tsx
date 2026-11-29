@@ -5,6 +5,7 @@ import type { CriterionKey } from "@/lib/domain/lead";
 import { fmtDate, fmtDuration, Hero, ScoreRing, StatusPill, VerdictBadge } from "@/app/ui";
 import { fitScore } from "@/lib/insights";
 import { acknowledgeLead, resolveReview } from "./actions";
+import { isGuest } from "@/lib/auth/guest";
 import { Tabs, CopyButton } from "./tabs";
 import { env } from "@/lib/env";
 import { roomPhoto } from "@/config/media";
@@ -38,6 +39,7 @@ const CRITERIA: Record<CriterionKey, string> = {
 export default async function CallDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const s = services();
+  const guest = await isGuest();
   const lead = await s.repo.getLead(id);
   if (!lead) notFound();
   const [calls, bookings, notifications] = await Promise.all([
@@ -177,7 +179,7 @@ export default async function CallDetail({ params }: { params: Promise<{ id: str
           {wa && <a className="act" href={wa} target="_blank" rel="noreferrer">💬 WhatsApp</a>}
           {gcal && <a className="act" href={gcal} target="_blank" rel="noreferrer">📅 Add to Google Calendar</a>}
           <CopyButton text={briefText(lead, dash)} />
-          {unacked && <form action={acknowledgeLead.bind(null, lead.id)}><button className="act primary">✓ Acknowledge</button></form>}
+          {unacked && !guest && <form action={acknowledgeLead.bind(null, lead.id)}><button className="act primary">✓ Acknowledge</button></form>}
         </div>
       </Hero>
 
@@ -186,7 +188,7 @@ export default async function CallDetail({ params }: { params: Promise<{ id: str
       {openReview && (
         <div className="card warn rise" style={{ ["--i" as string]: 2 }}>
           <strong>Needs a look:</strong> {lead.review_reasons.map((r) => r.replace(/_/g, " ")).join(", ")}
-          <form action={resolveReview.bind(null, lead.id)} className="inline"><button className="btn-sea">✓ Mark resolved</button></form>
+          {!guest && <form action={resolveReview.bind(null, lead.id)} className="inline"><button className="btn-sea">✓ Mark resolved</button></form>}
         </div>
       )}
 

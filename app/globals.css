@@ -605,3 +605,4 @@ a.row:hover .thumb { transform: scale(1.05); }
 .demo-btn { display: flex; width: 100%; min-height: 52px; justify-content: center; align-items: center; background: var(--brand-ink); color: #fff; border-radius: 999px; font-weight: 500; margin-bottom: 14px; }
 .demo-btn:hover { text-decoration: none; background: #085cb3; color: #fff; }
 .demo-or { font: 500 11px/1 var(--font-mono) !important; letter-spacing: .1em; text-transform: uppercase; margin: 6px 0 14px !important; }
+.topbar nav a { white-space: nowrap; }

@@ -8,6 +8,7 @@ import { FX } from "@/app/fx/fx";
 import { NavLinks } from "@/app/fx/nav";
 import { CommandPalette, PaletteTrigger, type PaletteItem } from "@/app/fx/palette";
 import { displayPhone } from "@/lib/phone";
+import { visibleLeads } from "@/lib/auth/guest";
 import { Logo } from "@/app/logo";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const s = services();
   const modes = adapterModes(s);
   const mocks = Object.entries(modes).filter(([, v]) => v === "mock" || v === "memory").map(([k]) => k);
-  const items: PaletteItem[] = (await s.repo.listLeads({ limit: 300 })).map((l) => ({
+  const items: PaletteItem[] = (await visibleLeads(await s.repo.listLeads({ limit: 300 }))).map((l) => ({
     id: l.id, name: l.name ?? "Unknown caller", phone: displayPhone(l.phone), locality: l.locality ?? "", verdict: l.verdict,
   }));
   return (

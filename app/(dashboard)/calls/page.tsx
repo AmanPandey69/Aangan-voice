@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { services } from "@/lib/container";
+import { visibleLeads } from "@/lib/auth/guest";
 import { fmtDate, Hero } from "@/app/ui";
 import { MEDIA, roomPhoto } from "@/config/media";
 import { fitScore, needsFollowUp } from "@/lib/insights";
@@ -15,8 +16,8 @@ const RANGES: { key: string; label: string; days: number | null }[] = [
 
 export default async function CallsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const range = RANGES.find((r) => r.key === sp.range) ?? RANGES[2];
-  const leads = await services().repo.listLeads({ since: range.days ? new Date(Date.now() - range.days * 864e5).toISOString() : undefined });
+  const range = RANGES.find((r) => r.key === sp.range) ?? RANGES[3];
+  const leads = await visibleLeads(await services().repo.listLeads({ since: range.days ? new Date(Date.now() - range.days * 864e5).toISOString() : undefined }));
   const count = (fn: (l: (typeof leads)[number]) => boolean) => leads.filter(fn).length;
 
   const board: BoardLead[] = leads.map((l) => ({

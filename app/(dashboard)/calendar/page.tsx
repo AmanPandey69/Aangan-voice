@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { services } from "@/lib/container";
+import { visibleLeads } from "@/lib/auth/guest";
 import { Hero } from "@/app/ui";
 import { MEDIA } from "@/config/media";
 import { propertyLabel } from "@/lib/handoff/email";
@@ -11,13 +12,21 @@ const TZ = "Asia/Kolkata";
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { m } = await searchParams;
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
-  const [y, mo] = (m && /^\d{4}-\d{2}$/.test(m) ? m : todayKey.slice(0, 7)).split("-").map(Number);
+  let monthKey = m && /^\d{4}-\d{2}$/.test(m) ? m : todayKey.slice(0, 7);
+  if (!m) {
+    // Nothing booked this month or later: open on the most recent month that has bookings.
+    const recent = await services().repo.listBookings(new Date(Date.now() - 365 * 864e5).toISOString(), new Date(Date.now() + 365 * 864e5).toISOString());
+    const keys = recent.map((b) => new Date(b.start_at).toLocaleDateString("en-CA", { timeZone: TZ }).slice(0, 7));
+    if (keys.length && !keys.some((k) => k >= monthKey)) monthKey = keys.sort().at(-1)!;
+  }
+  const [y, mo] = monthKey.split("-").map(Number);
   const year = y, month = mo - 1;
   const from = new Date(Date.UTC(year, month, 1) - 7 * 864e5).toISOString();
   const to = new Date(Date.UTC(year, month + 1, 1) + 14 * 864e5).toISOString();
 
   const s = services();
-  const [bookings, leads] = await Promise.all([s.repo.listBookings(from, to), s.repo.listLeads({ since: from, limit: 2000 })]);
+  const [bookings, rawLeads] = await Promise.all([s.repo.listBookings(from, to), s.repo.listLeads({ since: from, limit: 2000 })]);
+  const leads = await visibleLeads(rawLeads);
   const allLeads = new Map((await s.repo.listLeads({ limit: 2000 })).map((l) => [l.id, l]));
   const events: CalEvent[] = bookings.map((b) => {
     const l = b.lead_id ? allLeads.get(b.lead_id) : undefined;

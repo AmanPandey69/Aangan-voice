@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { services } from "@/lib/container";
+import { visibleLeads } from "@/lib/auth/guest";
 import type { LeadRow, ReviewReason } from "@/lib/db/types";
 import { fmtDate, Hero, VerdictBadge } from "@/app/ui";
 import { MEDIA } from "@/config/media";
@@ -23,7 +24,8 @@ const GROUPS: { reason: ReviewReason; title: string; hint: string }[] = [
 
 export default async function ReviewPage() {
   const s = services();
-  const [leads, dead] = await Promise.all([s.repo.listLeads({ needsReview: true }), s.repo.listDeadLetters(20)]);
+  const [allLeads, dead] = await Promise.all([s.repo.listLeads({ needsReview: true }), s.repo.listDeadLetters(20)]);
+  const leads = await visibleLeads(allLeads);
   const by = (r: ReviewReason) => leads.filter((l) => l.review_reasons.includes(r));
 
   return (

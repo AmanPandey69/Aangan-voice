@@ -28,7 +28,7 @@ const inr = (n: number | null) => (n == null ? "" : `≈ ₹${Math.round(n * COS
 const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 100)}%`);
 
 export default async function CostsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const days = Math.min(365, Math.max(1, Number((await searchParams).days) || 30));
+  const days = Math.min(365, Math.max(1, Number((await searchParams).days) || 90));
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const s = services();
   const [calls, leads, notifications] = await Promise.all([s.repo.listCalls({ since, limit: 5000 }), s.repo.listLeads({ since, limit: 5000 }), s.repo.listNotifications({ since })]);
